@@ -1,0 +1,302 @@
+import { useMemo, useState } from 'react';
+import { apiErrorMessage } from '../../api/errors';
+import {
+  useAddToSpellbook, useApplyChoices, useRemoveFromSpellbook, useSetPreparedSpells,
+} from '../../queries/characters';
+import { useSpellSearch } from '../../queries/reference';
+import type { ClassSpellcasting, PendingChoice, PlayerCharacter } from '../../types/character';
+import type { KnownSpell as SpellEntry } from '../../types/encounter';
+import type { Spell } from '../../types/reference';
+import { isSpellbookChoice as copiesToSpellbook, isSwapOnlyChoice } from '../../utils/pendingChoices';
+import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import SpellPicker, { type SpellState } from './SpellPicker';
+
+export type ManageType = 'prepared' | 'spellbook' | 'remove-spellbook' | 'choice';
+
+interface Props {
+  char: PlayerCharacter;
+  type: ManageType;
+  className: string;
+  // What the class casts with, from the server; a class without spellcasting has no limits
+  casting?: ClassSpellcasting;
+  currentSpells: SpellEntry[];
+  /** How the prepared and spellbook modes send their command and show how it went: the sheet's RunCommand */
+  runCommand?: (command: Promise<unknown>) => Promise<boolean>;
+  /** For 'choice': the CANTRIPS or SPELLS Pending Choice the spells answer (D159) */
+  choice?: PendingChoice;
+  /** For 'choice': the character the server answered with */
+  onComplete?: (updated: PlayerCharacter) => void;
+  /** For 'choice': leaves the choice pending for later */
+  onSkip?: () => void;
+  onClose: () => void;
+}
+
+/**
+ * Chooses a class's spells, which one command saves: the spells it prepares, what a wizard copies into or takes out
+ * of its spellbook, or, in the 'choice' mode, the cantrips or spells one of its levels' Pending Choices owes (D159),
+ * exactly as many as the choice counts and of a level the class could learn then, with a known caster's optional swap
+ * of one spell it knows. A level whose Spells Known don't rise owes the swap alone (D223): the dialog then offers only
+ * the swap, and making the choice without one keeps every spell. Every mode picks through SpellPicker, from the spell list the server names for the class
+ * (the choice's spellList, or the class's), or in the spellbook modes from the spellbook itself. The server checks
+ * each spell against the class's list, level and limit.
+ */
+export default function ManageSpellsModal({
+  char, type, className, casting, currentSpells, runCommand, choice, onComplete, onSkip, onClose,
+}: Props) {
+  const setPrepared = useSetPreparedSpells();
+  const addToSpellbook = useAddToSpellbook();
+  const removeFromSpellbook = useRemoveFromSpellbook();
+  const applyChoices = useApplyChoices();
+  const [localSpells, setLocalSpells] = useState<SpellEntry[]>(currentSpells);
+  const [saving, setSaving] = useState(false);
+  // The choice's answer: the spells picked, and a swap of one known spell for a replacement
+  const [picked, setPicked] = useState<Spell[]>([]);
+  const [replace, setReplace] = useState('');
+  const [replacement, setReplacement] = useState<Spell | null>(null);
+
+  const source = `class:${className}`;
+  const classSpells = localSpells.filter(s => s.source === source);
+  const leveled = classSpells.filter(s => s.level > 0);
+  const preparedCount = leveled.filter(s => s.prepared || s.alwaysPrepared).length;
+  const prepLimit = casting?.preparedSpells ?? 0;
+  // The spell list the server names for the class: the wizard's for an Eldritch Knight or Arcane Trickster
+  const spellList = choice?.spellList ?? casting?.spellList ?? className;
+
+  const isChoice = type === 'choice' && !!choice;
+  // A known caster learns from its subclass's additions too, such as a Genie warlock's kind's expanded spells (TCE
+  // p.73), as the server names them (D240); a prepared caster's subclass spells are always prepared, so not offered
+  const subclassList = isChoice && choice?.type === 'SPELLS' && spellList === casting?.spellList
+    ? casting?.subclassSpellList ?? undefined : undefined;
+  const isCantripChoice = isChoice && choice?.type === 'CANTRIPS';
+  const isSpellbookChoice = isChoice && !!choice && copiesToSpellbook(choice);
+  const isSwapOnly = isChoice && !!choice && isSwapOnlyChoice(choice);
+  const choiceCount = choice?.count ?? 0;
+  const isWizardPrepared = type === 'prepared' && className === 'Wizard';
+  const isSpellbookMode = type === 'spellbook';
+  const isRemoveSpellbook = type === 'remove-spellbook';
+
+  // The highest level the class itself can learn or prepare, from its own table, whatever slots a multiclass
+  // character has (PHB p.164); a choice's spells go up to the highest level the class could learn at its level
+  const slots = char.spellSlots ?? {};
+  const maxSlotLevel = casting ? casting.highestSpellLevel : Math.max(0, ...Object.keys(slots).map(k => {
+    if (k.startsWith('pact_')) return parseInt(k.replace('pact_', ''));
+    const n = parseInt(k);
+    return isNaN(n) ? 0 : n;
+  }));
+  // Cantrips are chosen on their own; a spellbook, and the spells a class prepares or learns, are of 1st level or higher
+  const minSpellLevel = isCantripChoice ? 0 : 1;
+  const maxSpellLevel = isCantripChoice ? 0 : isChoice ? (choice?.maxSpellLevel ?? maxSlotLevel) : maxSlotLevel;
+  const validLevels = Array.from({ length: Math.max(0, maxSpellLevel - minSpellLevel + 1) }, (_, i) => i + minSpellLevel);
+
+  // The spellbook modes pick from the spellbook: a wizard prepares from it, and the spells taken out of it stay
+  // listed, so one taken out by mistake can go back
+  const spellbookSpells = useMemo(() => {
+    if (!isWizardPrepared && !isRemoveSpellbook) return undefined;
+    const book = (isRemoveSpellbook ? currentSpells : localSpells).filter(s => s.source === source && s.level > 0);
+    return book.map(s => ({
+      id: `spellbook-${s.name}`,
+      name: s.name,
+      level: s.level,
+      school: null, castingTime: null, rangeDistance: null, components: null,
+      duration: null, concentration: false, ritual: false, description: null,
+      higherLevels: null, classes: null, damageType: null, damageDice: null,
+      saveAbility: null, source: null,
+    } as Spell));
+  }, [isWizardPrepared, isRemoveSpellbook, currentSpells, localSpells, source]);
+
+  const entryOf = (name: string) => classSpells.find(s => s.name === name);
+  const isAdded = (spell: Spell) => !!entryOf(spell.name);
+
+  // What the picker shows as chosen: the choice's picks, the prepared spells, or what the spellbook holds
+  const value = isChoice
+    ? picked.map(s => s.name)
+    : type === 'prepared'
+      ? leveled.filter(s => s.prepared || s.alwaysPrepared).map(s => s.name)
+      : leveled.map(s => s.name);
+
+  function statusOf(spell: Spell, chosen: boolean): SpellState | undefined {
+    const entry = entryOf(spell.name);
+    if (isChoice) {
+      return entry ? { status: isSpellbookChoice ? 'In Spellbook' : 'Known', disabled: true } : undefined;
+    }
+    if (isSpellbookMode) return chosen ? { status: 'In Spellbook' } : undefined;
+    if (isRemoveSpellbook) return { status: chosen ? 'Remove' : 'Removed' };
+    if (entry?.alwaysPrepared) return { status: 'Always', disabled: true };
+    if (chosen) return { status: 'Prepared' };
+    return entry ? { status: 'In list' } : undefined;
+  }
+
+  function change(next: string[], spell: Spell) {
+    const chosen = next.includes(spell.name);
+    if (isChoice) {
+      setPicked(chosen ? [...picked, spell] : picked.filter(s => s.name !== spell.name));
+      if (chosen && replacement?.name === spell.name) setReplacement(null);
+      return;
+    }
+    const matches = (s: SpellEntry) => s.name === spell.name && s.source === source;
+    const exists = localSpells.some(matches);
+    if (type === 'prepared') {
+      // A spell unprepared stays on the sheet, as the server keeps it
+      setLocalSpells(exists
+        ? localSpells.map(s => matches(s) ? { ...s, prepared: chosen } : s)
+        : [...localSpells, { name: spell.name, level: spell.level, source, prepared: true }]);
+    } else if (chosen && !exists) {
+      setLocalSpells([...localSpells, { name: spell.name, level: spell.level, source, prepared: false }]);
+    } else if (!chosen) {
+      setLocalSpells(localSpells.filter(s => !matches(s)));
+    }
+  }
+
+  // The spells a known caster may replace: those of the class it knows, not always prepared; and those it may take
+  // in their place, of the levels the choice offers, neither known nor picked
+  const replaceable = leveled.filter(s => !s.alwaysPrepared);
+  const replacementSearch = useSpellSearch(
+    { className: spellList, subclass: subclassList, level: validLevels.join(','), size: 200, sort: 'name' },
+    { enabled: isChoice && !!choice?.swap && validLevels.length > 0 },
+  );
+  const replacementOptions = (() => {
+    const options = (replacementSearch.data?.content ?? []).filter(s =>
+      s.level > 0 && s.level <= maxSpellLevel && !isAdded(s) && !picked.some(p => p.name === s.name));
+    return replacement && !options.some(s => s.name === replacement.name) ? [replacement, ...options] : options;
+  })();
+
+  function handleChoice() {
+    if (!choice) return;
+    const swap = replace && replacement ? { replace, with: replacement.name } : undefined;
+    applyChoices.mutate(
+      { characterId: char.id, choices: { choiceId: choice.id, spells: picked.map(s => s.name), ...(swap ? { swap } : {}) } },
+      { onSuccess: updated => onComplete?.(updated) },
+    );
+  }
+
+  async function handleSave() {
+    if (isChoice) {
+      handleChoice();
+      return;
+    }
+    if (!runCommand) return;
+    setSaving(true);
+    const characterId = char.id;
+    const classNames = (spells: SpellEntry[]) => spells
+      .filter(s => s.source === source && s.level > 0)
+      .map(s => s.name);
+    let saved: boolean;
+    if (type === 'prepared') {
+      const spells = localSpells
+        .filter(s => s.source === source && s.level > 0 && s.prepared && !s.alwaysPrepared)
+        .map(s => s.name);
+      saved = await runCommand(setPrepared.mutateAsync({ characterId, prepared: { className, spells } }));
+    } else {
+      // What the spellbook gained and lost
+      const before = classNames(currentSpells);
+      const after = classNames(localSpells);
+      const added = after.filter(name => !before.includes(name));
+      const removed = before.filter(name => !after.includes(name));
+      saved = true;
+      if (added.length > 0) {
+        saved = await runCommand(addToSpellbook.mutateAsync({ characterId, spells: added }));
+      }
+      if (saved && removed.length > 0) {
+        saved = await runCommand(removeFromSpellbook.mutateAsync({ characterId, spells: removed }));
+      }
+    }
+    setSaving(false);
+    if (saved) onClose();
+  }
+
+  // A choice's answer is complete with exactly its count, and a swap with both of its spells or neither
+  const choiceComplete = picked.length === choiceCount && (!replace || !!replacement);
+  const choiceSaving = applyChoices.isPending || applyChoices.isSuccess;
+  const levelText = choice?.className ? `${choice.className} ${choice.classLevel}` : className;
+  const modalTitle = isChoice
+    ? isSwapOnly ? 'Replace a Spell' : isCantripChoice ? 'Learn Cantrips' : isSpellbookChoice ? 'Add to Spellbook' : 'Learn Spells'
+    : isSpellbookMode
+      ? 'Add to Spellbook'
+      : isRemoveSpellbook
+        ? 'Remove from Spellbook'
+        : isWizardPrepared
+          ? 'Prepare from Spellbook'
+          : 'Change Prepared Spells';
+  const modalSubtitle = isSwapOnly
+    ? `${levelText}: you may replace one spell you know, up to level ${maxSpellLevel}`
+    : isChoice
+    ? `${levelText}: choose ${choiceCount} (${picked.length}/${choiceCount})${
+      isCantripChoice ? '' : `, up to level ${maxSpellLevel}`}`
+    : isSpellbookMode || isRemoveSpellbook
+      ? `${leveled.length} spells in spellbook`
+      : `${preparedCount}/${prepLimit} prepared`;
+
+  return (
+    <Modal
+      title={modalTitle}
+      subtitle={modalSubtitle}
+      onClose={onClose}
+      size="lg"
+      footer={(
+        <>
+          <Button variant="secondary" onClick={isChoice ? onSkip ?? onClose : onClose}>
+            {isChoice ? 'Skip' : 'Cancel'}
+          </Button>
+          <Button onClick={handleSave} disabled={isChoice ? !choiceComplete || choiceSaving : saving}>
+            {isChoice
+              ? choiceSaving ? 'Saving...'
+                : isSwapOnly ? replace ? 'Replace Spell' : 'Keep My Spells'
+                : isCantripChoice ? 'Learn Cantrips' : isSpellbookChoice ? 'Add to Spellbook' : 'Learn Spells'
+              : saving ? 'Saving...' : 'Save Changes'}
+          </Button>
+        </>
+      )}
+    >
+      {isChoice && applyChoices.error && (
+        <div role="alert" className="mb-3 bg-debuff/10 border border-debuff text-debuff p-3 font-body text-[15px] font-semibold">
+          {apiErrorMessage(applyChoices.error)}
+        </div>
+      )}
+
+      {!isSwapOnly && <SpellPicker
+        value={value}
+        onChange={change}
+        max={isChoice ? choiceCount : type === 'prepared' ? prepLimit : undefined}
+        filter={{ className: spellList, subclass: subclassList, levels: validLevels }}
+        statusOf={statusOf}
+        localSpells={spellbookSpells}
+        placeholder={spellbookSpells ? 'Filter spellbook...' : 'Search spells...'}
+        emptyText={!spellbookSpells
+          ? `Search for ${className} spells to add them.`
+          : isRemoveSpellbook ? 'No spells in spellbook.' : 'No spells in spellbook to prepare.'}
+      />}
+
+      {/* A known caster may also replace one spell it knows as it gains a level */}
+      {isChoice && choice?.swap && (
+        <div className="pt-3 border-t border-rule space-y-2">
+          <h3 className="font-heading text-[11px] font-semibold tracking-[0.08em] uppercase text-faint">
+            Replace a known spell (optional)
+          </h3>
+          <div className="flex gap-2 flex-wrap">
+            <select
+              value={replace}
+              onChange={e => { setReplace(e.target.value); if (!e.target.value) setReplacement(null); }}
+              aria-label="Spell to replace"
+              className="flex-1 min-w-40 bg-page border border-rule px-2 py-1.5 font-body text-[15px] font-semibold text-ink focus:outline-none focus:border-muted"
+            >
+              <option value="">Keep every spell</option>
+              {replaceable.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}
+            </select>
+            <select
+              value={replacement?.name ?? ''}
+              onChange={e => setReplacement(replacementOptions.find(s => s.name === e.target.value) ?? null)}
+              disabled={!replace}
+              aria-label="Replacement spell"
+              className="flex-1 min-w-40 bg-page border border-rule px-2 py-1.5 font-body text-[15px] font-semibold text-ink focus:outline-none focus:border-muted disabled:opacity-50"
+            >
+              <option value="">Choose its replacement</option>
+              {replacementOptions.map(s => <option key={s.name} value={s.name}>{s.name} (Lv {s.level})</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+
+    </Modal>
+  );
+}

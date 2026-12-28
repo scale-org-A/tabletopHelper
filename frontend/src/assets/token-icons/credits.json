@@ -1,0 +1,226 @@
+[
+  {
+    "file": "class-barbarian.svg",
+    "icon": "barbarian",
+    "title": "Barbarian",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/barbarian.html"
+  },
+  {
+    "file": "class-bard.svg",
+    "icon": "lyre",
+    "title": "Lyre",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/lyre.html"
+  },
+  {
+    "file": "class-cleric.svg",
+    "icon": "holy-symbol",
+    "title": "Holy symbol",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/holy-symbol.html"
+  },
+  {
+    "file": "class-druid.svg",
+    "icon": "oak-leaf",
+    "title": "Oak leaf",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/oak-leaf.html"
+  },
+  {
+    "file": "class-fighter.svg",
+    "icon": "crossed-swords",
+    "title": "Crossed swords",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/crossed-swords.html"
+  },
+  {
+    "file": "class-monk.svg",
+    "icon": "fist",
+    "title": "Fist",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/fist.html"
+  },
+  {
+    "file": "class-paladin.svg",
+    "icon": "checked-shield",
+    "title": "Checked Shield",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/checked-shield.html"
+  },
+  {
+    "file": "class-ranger.svg",
+    "icon": "high-shot",
+    "title": "High shot",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/high-shot.html"
+  },
+  {
+    "file": "class-rogue.svg",
+    "icon": "cloak-dagger",
+    "title": "Cloak and Dagger",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/cloak-dagger.html"
+  },
+  {
+    "file": "class-sorcerer.svg",
+    "icon": "fire-ray",
+    "title": "Fire ray",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/fire-ray.html"
+  },
+  {
+    "file": "class-warlock.svg",
+    "icon": "warlock-hood",
+    "title": "Warlock hood",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/warlock-hood.html"
+  },
+  {
+    "file": "class-wizard.svg",
+    "icon": "pointy-hat",
+    "title": "Pointy hat",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/pointy-hat.html"
+  },
+  {
+    "file": "class-artificer.svg",
+    "icon": "gear-hammer",
+    "title": "Gear hammer",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/gear-hammer.html"
+  },
+  {
+    "file": "type-aberration.svg",
+    "icon": "behold",
+    "title": "Behold",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/behold.html"
+  },
+  {
+    "file": "type-beast.svg",
+    "icon": "wolf-head",
+    "title": "Wolf head",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/wolf-head.html"
+  },
+  {
+    "file": "type-celestial.svg",
+    "icon": "angel-wings",
+    "title": "Angel wings",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/angel-wings.html"
+  },
+  {
+    "file": "type-construct.svg",
+    "icon": "robot-golem",
+    "title": "Robot golem",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/robot-golem.html"
+  },
+  {
+    "file": "type-dragon.svg",
+    "icon": "dragon-head",
+    "title": "Dragon head",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/dragon-head.html"
+  },
+  {
+    "file": "type-elemental.svg",
+    "icon": "ifrit",
+    "title": "Ifrit",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/ifrit.html"
+  },
+  {
+    "file": "type-fey.svg",
+    "icon": "fairy",
+    "title": "Fairy",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/fairy.html"
+  },
+  {
+    "file": "type-fiend.svg",
+    "icon": "devil-mask",
+    "title": "Devil mask",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/devil-mask.html"
+  },
+  {
+    "file": "type-giant.svg",
+    "icon": "giant",
+    "title": "Giant",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/giant.html"
+  },
+  {
+    "file": "type-humanoid.svg",
+    "icon": "person",
+    "title": "Person",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/person.html"
+  },
+  {
+    "file": "type-monstrosity.svg",
+    "icon": "hydra",
+    "title": "Hydra",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/hydra.html"
+  },
+  {
+    "file": "type-ooze.svg",
+    "icon": "slime",
+    "title": "Slime",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/slime.html"
+  },
+  {
+    "file": "type-plant.svg",
+    "icon": "carnivorous-plant",
+    "title": "Carnivorous plant",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/carnivorous-plant.html"
+  },
+  {
+    "file": "type-undead.svg",
+    "icon": "shambling-zombie",
+    "title": "Shambling zombie",
+    "author": "Delapouite",
+    "authorSlug": "delapouite",
+    "url": "https://game-icons.net/1x1/delapouite/shambling-zombie.html"
+  },
+  {
+    "file": "fallback.svg",
+    "icon": "cowled",
+    "title": "Cowled",
+    "author": "Lorc",
+    "authorSlug": "lorc",
+    "url": "https://game-icons.net/1x1/lorc/cowled.html"
+  }
+]
